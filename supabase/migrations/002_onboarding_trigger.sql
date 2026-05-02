@@ -1,0 +1,19 @@
+CREATE OR REPLACE FUNCTION handle_new_user()
+RETURNS TRIGGER AS $$
+DECLARE
+  new_org_id UUID;
+BEGIN
+  INSERT INTO organizations (name, slug)
+  VALUES ('Meu Escritório', NEW.id::text)
+  RETURNING id INTO new_org_id;
+
+  INSERT INTO memberships (organization_id, user_id, role)
+  VALUES (new_org_id, NEW.id, 'owner');
+
+  RETURN NEW;
+END;
+$$ LANGUAGE plpgsql SECURITY DEFINER;
+
+CREATE TRIGGER on_auth_user_created
+  AFTER INSERT ON auth.users
+  FOR EACH ROW EXECUTE FUNCTION handle_new_user();
